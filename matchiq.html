@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Match IQ — Prédictions Football</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --green: #00E87A;
+  --green-dim: #00b85f;
+  --bg: #080C10;
+  --bg2: #0E1318;
+  --bg3: #151C24;
+  --border: rgba(255,255,255,0.07);
+  --border-green: rgba(0,232,122,0.2);
+  --text: #F0F4F8;
+  --text-dim: rgba(240,244,248,0.45);
+  --red: #FF4757;
+  --yellow: #FFD32A;
+  --blue: #3B82F6;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; overflow-x: hidden; }
+body::before { content: ''; position: fixed; inset: 0; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E"); pointer-events: none; z-index: 1000; opacity: 0.4; }
+body::after { content: ''; position: fixed; top: -30%; left: 50%; transform: translateX(-50%); width: 600px; height: 600px; background: radial-gradient(circle, rgba(0,232,122,0.04) 0%, transparent 70%); pointer-events: none; z-index: 0; }
+.container { position: relative; z-index: 1; max-width: 860px; margin: 0 auto; padding: 0 16px 80px; }
+.header { padding: 32px 0 28px; display: flex; align-items: center; justify-content: space-between; }
+.logo { display: flex; align-items: center; gap: 10px; }
+.logo-icon { width: 36px; height: 36px; background: var(--green); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+.logo-text { font-family: 'Archivo Black', sans-serif; font-size: 22px; letter-spacing: -0.5px; }
+.logo-text span { color: var(--green); }
+.lang-toggle { display: flex; background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.lang-btn { padding: 7px 14px; background: none; border: none; color: var(--text-dim); font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600; letter-spacing: 1px; cursor: pointer; transition: all 0.2s; }
+.lang-btn.active { background: var(--green); color: #000; }
+.ad-slot { background: var(--bg2); border: 1px dashed rgba(255,255,255,0.08); border-radius: 10px; padding: 12px 16px; text-align: center; margin-bottom: 28px; position: relative; }
+.ad-tag { font-size: 9px; letter-spacing: 2px; color: rgba(255,255,255,0.15); text-transform: uppercase; display: block; margin-bottom: 8px; }
+.ad-inner { min-height: 70px; display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,0.08); font-size: 11px; letter-spacing: 2px; text-transform: uppercase; }
+.hero { text-align: center; padding: 20px 0 36px; }
+.hero-badge { display: inline-flex; align-items: center; gap: 6px; background: rgba(0,232,122,0.08); border: 1px solid var(--border-green); border-radius: 100px; padding: 5px 14px; font-size: 12px; color: var(--green); letter-spacing: 1px; margin-bottom: 20px; }
+.hero-badge::before { content: ''; width: 6px; height: 6px; background: var(--green); border-radius: 50%; animation: pulse 2s infinite; }
+@keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(0.7); } }
+.hero h1 { font-family: 'Archivo Black', sans-serif; font-size: clamp(36px, 8vw, 64px); line-height: 1; letter-spacing: -2px; margin-bottom: 14px; }
+.hero h1 span { color: var(--green); }
+.hero p { font-size: 16px; color: var(--text-dim); max-width: 480px; margin: 0 auto; line-height: 1.6; }
+.search-section { background: var(--bg2); border: 1px solid var(--border); border-radius: 16px; padding: 28px; margin-bottom: 28px; }
+.search-title { font-size: 13px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: var(--text-dim); margin-bottom: 20px; }
+.league-select-wrap { margin-bottom: 20px; }
+.select-label { font-size: 12px; color: var(--text-dim); margin-bottom: 8px; display: block; letter-spacing: 0.5px; }
+.custom-select { width: 100%; background: var(--bg3); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 15px; padding: 13px 16px; cursor: pointer; transition: border-color 0.2s; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='rgba(255,255,255,0.4)' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; }
+.custom-select:focus { outline: none; border-color: var(--green); }
+.custom-select option { background: var(--bg3); }
+.teams-grid { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: end; margin-bottom: 20px; }
+.vs-badge { font-family: 'Archivo Black', sans-serif; font-size: 13px; color: var(--text-dim); text-align: center; padding-bottom: 13px; }
+.team-search-wrap { position: relative; }
+.team-input { width: 100%; background: var(--bg3); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 15px; padding: 13px 16px; transition: border-color 0.2s; }
+.team-input:focus { outline: none; border-color: var(--green); }
+.team-input::placeholder { color: var(--text-dim); }
+.dropdown { position: absolute; top: calc(100% + 4px); left: 0; right: 0; background: var(--bg3); border: 1px solid var(--border-green); border-radius: 10px; z-index: 100; max-height: 200px; overflow-y: auto; display: none; box-shadow: 0 8px 32px rgba(0,0,0,0.4); }
+.dropdown.open { display: block; }
+.dropdown-item { padding: 11px 16px; cursor: pointer; font-size: 14px; display: flex; align-items: center; gap: 10px; transition: background 0.15s; border-bottom: 1px solid var(--border); }
+.dropdown-item:last-child { border-bottom: none; }
+.dropdown-item:hover { background: rgba(0,232,122,0.06); }
+.dropdown-item img { width: 22px; height: 22px; object-fit: contain; border-radius: 3px; }
+.dropdown-item .team-name { font-weight: 500; }
+.dropdown-item .team-country { font-size: 12px; color: var(--text-dim); }
+.predict-btn { width: 100%; padding: 15px; background: var(--green); color: #000; font-family: 'Archivo Black', sans-serif; font-size: 16px; letter-spacing: 0.5px; border: none; border-radius: 10px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.predict-btn:hover { background: #00ff8a; transform: translateY(-1px); box-shadow: 0 6px 20px rgba(0,232,122,0.3); }
+.predict-btn:disabled { opacity: 0.3; cursor: not-allowed; transform: none; box-shadow: none; }
+.predict-btn .spinner { width: 16px; height: 16px; border: 2px solid rgba(0,0,0,0.3); border-top-color: #000; border-radius: 50%; animation: spin 0.7s linear infinite; display: none; }
+.predict-btn.loading .spinner { display: block; }
+.predict-btn.loading .btn-text { display: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.error-box { background: rgba(255,71,87,0.08); border: 1px solid rgba(255,71,87,0.2); border-radius: 10px; padding: 14px 18px; color: var(--red); font-size: 14px; margin-top: 16px; display: none; }
+.error-box.show { display: block; }
+#results-section { display: none; }
+#results-section.show { display: block; }
+.result-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; margin-bottom: 20px; animation: fadeUp 0.5s ease; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+.result-header { padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.result-header-title { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--text-dim); }
+.result-league { font-size: 12px; color: var(--green); font-weight: 600; }
+.match-display { padding: 28px 24px; display: grid; grid-template-columns: 1fr auto 1fr; gap: 16px; align-items: center; border-bottom: 1px solid var(--border); }
+.team-block { text-align: center; }
+.team-logo-large { width: 64px; height: 64px; object-fit: contain; margin: 0 auto 12px; display: block; filter: drop-shadow(0 4px 12px rgba(0,0,0,0.4)); }
+.team-logo-placeholder { width: 64px; height: 64px; background: var(--bg3); border-radius: 50%; margin: 0 auto 12px; display: flex; align-items: center; justify-content: center; font-size: 24px; }
+.team-name-large { font-family: 'Archivo Black', sans-serif; font-size: 15px; letter-spacing: -0.3px; }
+.match-center { text-align: center; }
+.vs-large { font-family: 'Archivo Black', sans-serif; font-size: 22px; color: var(--text-dim); }
+.prediction-section { padding: 24px; border-bottom: 1px solid var(--border); }
+.prediction-label { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--text-dim); margin-bottom: 16px; }
+.prediction-winner { font-family: 'Archivo Black', sans-serif; font-size: 24px; margin-bottom: 6px; }
+.prediction-winner .win-pct { color: var(--green); }
+.prediction-sub { font-size: 13px; color: var(--text-dim); margin-bottom: 20px; }
+.prob-bar-wrap { margin-bottom: 8px; }
+.prob-bar-labels { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-dim); margin-bottom: 6px; }
+.prob-bar { height: 8px; background: var(--bg3); border-radius: 100px; overflow: hidden; display: flex; }
+.prob-home { background: var(--green); border-radius: 100px 0 0 100px; transition: width 0.8s cubic-bezier(0.4,0,0.2,1); }
+.prob-draw { background: var(--yellow); transition: width 0.8s cubic-bezier(0.4,0,0.2,1); }
+.prob-away { background: var(--blue); border-radius: 0 100px 100px 0; transition: width 0.8s cubic-bezier(0.4,0,0.2,1); }
+.prob-legend { display: flex; gap: 16px; margin-top: 10px; flex-wrap: wrap; }
+.prob-legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-dim); }
+.legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+.stats-section { padding: 24px; }
+.stats-title { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--text-dim); margin-bottom: 16px; }
+.stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.stat-card { background: var(--bg3); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+.stat-name { font-size: 11px; color: var(--text-dim); margin-bottom: 10px; letter-spacing: 0.5px; }
+.stat-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.stat-team { font-size: 12px; color: var(--text-dim); }
+.stat-value { font-family: 'Archivo Black', sans-serif; font-size: 16px; }
+.stat-value.better { color: var(--green); }
+.stat-bar-wrap { height: 4px; background: var(--bg2); border-radius: 100px; overflow: hidden; margin-top: 4px; }
+.stat-bar-fill { height: 100%; background: var(--green); border-radius: 100px; transition: width 0.8s cubic-bezier(0.4,0,0.2,1); }
+.form-section { padding: 0 24px 24px; }
+.form-title { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--text-dim); margin-bottom: 16px; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.form-team-label { font-size: 12px; font-weight: 600; margin-bottom: 8px; }
+.form-dots { display: flex; gap: 5px; flex-wrap: wrap; }
+.form-dot { width: 28px; height: 28px; border-radius: 6px; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.form-dot.W { background: rgba(0,232,122,0.15); color: var(--green); border: 1px solid rgba(0,232,122,0.3); }
+.form-dot.D { background: rgba(255,211,42,0.1); color: var(--yellow); border: 1px solid rgba(255,211,42,0.2); }
+.form-dot.L { background: rgba(255,71,87,0.1); color: var(--red); border: 1px solid rgba(255,71,87,0.2); }
+.share-row { padding: 16px 24px 24px; display: flex; gap: 10px; }
+.share-btn { flex: 1; padding: 12px; background: var(--bg3); border: 1px solid var(--border); border-radius: 10px; color: var(--text-dim); font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s; letter-spacing: 0.5px; }
+.share-btn:hover { border-color: var(--green); color: var(--green); }
+.new-pred-btn { width: 100%; padding: 14px; background: transparent; border: 1px solid var(--border-green); border-radius: 10px; color: var(--green); font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s; margin-bottom: 28px; }
+.new-pred-btn:hover { background: rgba(0,232,122,0.06); }
+.result-ad { margin-bottom: 28px; }
+.popular-section { margin-bottom: 28px; }
+.section-title { font-size: 13px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: var(--text-dim); margin-bottom: 14px; }
+.league-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.league-chip { padding: 7px 14px; background: var(--bg2); border: 1px solid var(--border); border-radius: 100px; font-size: 13px; color: var(--text-dim); cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 6px; }
+.league-chip:hover { border-color: var(--border-green); color: var(--green); }
+.skeleton { background: linear-gradient(90deg, var(--bg2) 25%, var(--bg3) 50%, var(--bg2) 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; border-radius: 8px; }
+@keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+footer { text-align: center; padding: 32px 0; border-top: 1px solid var(--border); color: var(--text-dim); font-size: 13px; }
+footer span { color: var(--green); }
+.toast { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--green); color: #000; padding: 10px 20px; border-radius: 100px; font-size: 13px; font-weight: 600; opacity: 0; transition: all 0.3s; z-index: 9999; pointer-events: none; white-space: nowrap; }
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+@media (max-width: 600px) { .stats-grid { grid-template-columns: 1fr; } .teams-grid { grid-template-columns: 1fr auto 1fr; gap: 8px; } .match-display { grid-template-columns: 1fr auto 1fr; gap: 8px; padding: 20px 16px; } .team-logo-large { width: 48px; height: 48px; } .team-name-large { font-size: 13px; } .search-section { padding: 20px 16px; } .prediction-section, .stats-section, .form-section { padding-left: 16px; padding-right: 16px; } .share-row { padding: 12px 16px 20px; } .result-header { padding: 16px; } }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="logo">
+      <div class="logo-icon">⚽</div>
+      <div class="logo-text">Match<span>IQ</span></div>
+    </div>
+    <div class="lang-toggle">
+      <button class="lang-btn active" onclick="setLang('fr')" id="btn-fr">FR</button>
+      <button class="lang-btn" onclick="setLang('en')" id="btn-en">EN</button>
+    </div>
+  </div>
+  <div class="ad-slot">
+    <span class="ad-tag">Advertisement</span>
+    <div class="ad-inner"><!-- GOOGLE ADSENSE 728x90 -->728 × 90 — Leaderboard</div>
+  </div>
+  <div class="hero">
+    <div class="hero-badge" id="hero-badge">Stats en temps réel</div>
+    <h1 id="hero-title">Prédit ton<br><span>match</span></h1>
+    <p id="hero-desc">Analyse les stats réelles de n'importe quelle équipe et obtiens une prédiction basée sur les données.</p>
+  </div>
+  <div class="search-section" id="search-section">
+    <div class="search-title" id="search-title">Choisir un match</div>
+    <div class="league-select-wrap">
+      <label class="select-label" id="league-label">Compétition</label>
+      <select class="custom-select" id="league-select" onchange="onLeagueChange()">
+        <option value="">— Sélectionner une ligue —</option>
+        <optgroup label="⭐ Top Ligues">
+          <option value="39">🏴󠁧󠁢󠁥󠁮󠁧󠁿 Premier League</option>
+          <option value="140">🇪🇸 La Liga</option>
+          <option value="135">🇮🇹 Serie A</option>
+          <option value="78">🇩🇪 Bundesliga</option>
+          <option value="61">🇫🇷 Ligue 1</option>
+          <option value="2">🏆 Champions League</option>
+          <option value="3">🏆 Europa League</option>
+          <option value="848">🏆 Conference League</option>
+        </optgroup>
+        <optgroup label="🌍 Autres Ligues">
+          <option value="94">🇵🇹 Liga Portugal</option>
+          <option value="88">🇳🇱 Eredivisie</option>
+          <option value="144">🇧🇪 Pro League (Belgique)</option>
+          <option value="179">🏴󠁧󠁢󠁳󠁣󠁴󠁿 Scottish Premier</option>
+          <option value="71">🇧🇷 Série A (Brésil)</option>
+          <option value="253">🇺🇸 MLS</option>
+          <option value="307">🇸🇦 Saudi Pro League</option>
+          <option value="203">🇹🇷 Süper Lig</option>
+        </optgroup>
+      </select>
+    </div>
+    <div class="teams-grid">
+      <div class="team-search-wrap">
+        <label class="select-label" id="home-label">Équipe domicile</label>
+        <input type="text" class="team-input" id="home-input" placeholder="Ex: PSG" autocomplete="off" oninput="onTeamInput('home')" onfocus="showDropdown('home')" onblur="hideDropdown('home')">
+        <div class="dropdown" id="home-dropdown"></div>
+      </div>
+      <div class="vs-badge">VS</div>
+      <div class="team-search-wrap">
+        <label class="select-label" id="away-label">Équipe extérieur</label>
+        <input type="text" class="team-input" id="away-input" placeholder="Ex: Real Madrid" autocomplete="off" oninput="onTeamInput('away')" onfocus="showDropdown('away')" onblur="hideDropdown('away')">
+        <div class="dropdown" id="away-dropdown"></div>
+      </div>
+    </div>
+    <button class="predict-btn" id="predict-btn" disabled onclick="getPrediction()">
+      <div class="spinner"></div>
+      <span class="btn-text" id="predict-btn-text">⚡ Analyser le match</span>
+    </button>
+    <div class="error-box" id="error-box"></div>
+  </div>
+  <div class="popular-section" id="popular-section">
+    <div class="section-title" id="popular-title">Compétitions populaires</div>
+    <div class="league-chips">
+      <div class="league-chip" onclick="quickLeague(39)">🏴󠁧󠁢󠁥󠁮󠁧󠁿 Premier League</div>
+      <div class="league-chip" onclick="quickLeague(140)">🇪🇸 La Liga</div>
+      <div class="league-chip" onclick="quickLeague(61)">🇫🇷 Ligue 1</div>
+      <div class="league-chip" onclick="quickLeague(2)">🏆 Champions League</div>
+      <div class="league-chip" onclick="quickLeague(135)">🇮🇹 Serie A</div>
+      <div class="league-chip" onclick="quickLeague(78)">🇩🇪 Bundesliga</div>
+    </div>
+  </div>
+  <div id="results-section">
+    <button class="new-pred-btn" onclick="newPrediction()" id="new-pred-btn">← Nouvelle prédiction</button>
+    <div class="result-card" id="result-card">
+      <div class="result-header">
+        <span class="result-header-title" id="result-header-title">Prédiction</span>
+        <span class="result-league" id="result-league-name"></span>
+      </div>
+      <div class="match-display">
+        <div class="team-block" id="home-block">
+          <div class="team-logo-placeholder" id="home-logo">⚽</div>
+          <div class="team-name-large" id="home-name-display">—</div>
+        </div>
+        <div class="match-center"><div class="vs-large">VS</div></div>
+        <div class="team-block" id="away-block">
+          <div class="team-logo-placeholder" id="away-logo">⚽</div>
+          <div class="team-name-large" id="away-name-display">—</div>
+        </div>
+      </div>
+      <div class="prediction-section">
+        <div class="prediction-label" id="pred-label">Prédiction basée sur les stats</div>
+        <div class="prediction-winner" id="pred-winner"></div>
+        <div class="prediction-sub" id="pred-sub"></div>
+        <div class="prob-bar-wrap">
+          <div class="prob-bar-labels">
+            <span id="prob-home-label">Domicile</span>
+            <span id="prob-draw-label">Nul</span>
+            <span id="prob-away-label">Extérieur</span>
+          </div>
+          <div class="prob-bar">
+            <div class="prob-home" id="prob-home-bar" style="width:0%"></div>
+            <div class="prob-draw" id="prob-draw-bar" style="width:0%"></div>
+            <div class="prob-away" id="prob-away-bar" style="width:0%"></div>
+          </div>
+          <div class="prob-legend">
+            <div class="prob-legend-item"><div class="legend-dot" style="background:var(--green)"></div><span id="legend-home"></span></div>
+            <div class="prob-legend-item"><div class="legend-dot" style="background:var(--yellow)"></div><span id="legend-draw"></span></div>
+            <div class="prob-legend-item"><div class="legend-dot" style="background:var(--blue)"></div><span id="legend-away"></span></div>
+          </div>
+        </div>
+      </div>
+      <div class="stats-section">
+        <div class="stats-title" id="stats-title">Statistiques clés</div>
+        <div class="stats-grid" id="stats-grid"></div>
+      </div>
+      <div class="form-section">
+        <div class="form-title" id="form-title">Forme récente (5 derniers matchs)</div>
+        <div class="form-grid">
+          <div>
+            <div class="form-team-label" id="form-home-label"></div>
+            <div class="form-dots" id="form-home-dots"></div>
+          </div>
+          <div>
+            <div class="form-team-label" id="form-away-label"></div>
+            <div class="form-dots" id="form-away-dots"></div>
+          </div>
+        </div>
+      </div>
+      <div class="share-row">
+        <button class="share-btn" onclick="sharePrediction()" id="share-pred-btn">↗ Partager</button>
+        <button class="share-btn" onclick="copyPrediction()" id="copy-pred-btn">⎘ Copier</button>
+      </div>
+    </div>
+    <div class="ad-slot result-ad">
+      <span class="ad-tag">Advertisement</span>
+      <div class="ad-inner"><!-- GOOGLE ADSENSE 300x250 -->300 × 250 — Rectangle</div>
+    </div>
+  </div>
+  <div class="ad-slot">
+    <span class="ad-tag">Advertisement</span>
+    <div class="ad-inner"><!-- GOOGLE ADSENSE 728x90 -->728 × 90 — Leaderboard</div>
+  </div>
+  <footer><p>Match<span>IQ</span> — Stats powered by API-Football · 2026</p></footer>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const API_KEY = '2d48f39b7434852440a6e85ac8c6e122';
+const API_BASE = 'https://v3.football.api-sports.io';
+const SEASON = 2024;
+
+let lang = 'fr';
+let selectedLeague = null;
+let selectedLeagueName = '';
+let homeTeam = null;
+let awayTeam = null;
+let searchTimeout = null;
+
+const T = {
+  fr: {
+    badge: 'Stats en temps réel',
+    title: 'Prédit ton<br><span>match</span>',
+    desc: "Analyse les stats réelles de n'importe quelle équipe et obtiens une prédiction basée sur les données.",
+    searchTitle: 'Choisir un match',
+    leagueLabel: 'Compétition',
+    homeLabel: 'Équipe domicile',
+    awayLabel: 'Équipe extérieur',
+    homePlaceholder: 'Ex: PSG',
+    awayPlaceholder: 'Ex: Real Madrid',
+    btnAnalyze: '⚡ Analyser le match',
+    btnLoading: 'Analyse en cours...',
+    popularTitle: 'Compétitions populaires',
+    newPred: '← Nouvelle prédiction',
+    resultHeader: 'Prédiction',
+    predLabel: 'Prédiction basée sur les stats',
+    statsTitle: 'Statistiques clés',
+    formTitle: 'Forme récente (5 derniers matchs)',
+    shareBtn: '↗ Partager',
+    copyBtn: '⎘ Copier',
+    wins: 'Victoires',
+    draws: 'Nuls',
+    losses: 'Défaites',
+    goalsFor: 'Buts marqués',
+    goalsAgainst: 'Buts encaissés',
+    cleanSheets: 'Clean sheets',
+    avgGoals: 'Moy. buts/match',
+    homeAdvantage: 'Avantage domicile',
+    predWin: (t, pct) => `${t} gagne — ${pct}%`,
+    predDraw: (pct) => `Match nul — ${pct}%`,
+    predSub: (h, d, a) => `Domicile ${h}% · Nul ${d}% · Extérieur ${a}%`,
+    shareText: (h, a, w, pct) => `🔮 Match IQ prédit : ${h} vs ${a} → ${w} (${pct}%) #MatchIQ`,
+    copied: '✓ Copié !',
+    errLeague: 'Veuillez sélectionner une compétition.',
+    errTeams: 'Veuillez sélectionner les deux équipes.',
+    errSame: 'Les deux équipes doivent être différentes.',
+    errApi: 'Erreur lors de la récupération des données. Vérifie ta clé API.',
+    errNoStats: 'Statistiques insuffisantes pour cette équipe cette saison.',
+    perGame: '/match',
+  },
+  en: {
+    badge: 'Real-time Stats',
+    title: 'Predict your<br><span>match</span>',
+    desc: 'Analyze real stats from any team and get a data-driven prediction.',
+    searchTitle: 'Choose a match',
+    leagueLabel: 'Competition',
+    homeLabel: 'Home team',
+    awayLabel: 'Away team',
+    homePlaceholder: 'e.g. Arsenal',
+    awayPlaceholder: 'e.g. Real Madrid',
+    btnAnalyze: '⚡ Analyze match',
+    btnLoading: 'Analyzing...',
+    popularTitle: 'Popular competitions',
+    newPred: '← New prediction',
+    resultHeader: 'Prediction',
+    predLabel: 'Stats-based prediction',
+    statsTitle: 'Key statistics',
+    formTitle: 'Recent form (last 5 games)',
+    shareBtn: '↗ Share',
+    copyBtn: '⎘ Copy',
+    wins: 'Wins',
+    draws: 'Draws',
+    losses: 'Losses',
+    goalsFor: 'Goals scored',
+    goalsAgainst: 'Goals conceded',
+    cleanSheets: 'Clean sheets',
+    avgGoals: 'Avg goals/game',
+    homeAdvantage: 'Home advantage',
+    predWin: (t, pct) => `${t} wins — ${pct}%`,
+    predDraw: (pct) => `Draw — ${pct}%`,
+    predSub: (h, d, a) => `Home ${h}% · Draw ${d}% · Away ${a}%`,
+    shareText: (h, a, w, pct) => `🔮 Match IQ predicts: ${h} vs ${a} → ${w} (${pct}%) #MatchIQ`,
+    copied: '✓ Copied!',
+    errLeague: 'Please select a competition.',
+    errTeams: 'Please select both teams.',
+    errSame: 'Both teams must be different.',
+    errApi: 'Error fetching data. Check your API key.',
+    errNoStats: 'Insufficient stats for this team this season.',
+    perGame: '/game',
+  }
+};
+
+function setLang(l) {
+  lang = l;
+  document.getElementById('btn-fr').classList.toggle('active', l === 'fr');
+  document.getElementById('btn-en').classList.toggle('active', l === 'en');
+  applyTranslations();
+}
+
+function applyTranslations() {
+  const t = T[lang];
+  setEl('hero-badge', t.badge);
+  setHtml('hero-title', t.title);
+  setEl('hero-desc', t.desc);
+  setEl('search-title', t.searchTitle);
+  setEl('league-label', t.leagueLabel);
+  setEl('home-label', t.homeLabel);
+  setEl('away-label', t.awayLabel);
+  setAttr('home-input', 'placeholder', t.homePlaceholder);
+  setAttr('away-input', 'placeholder', t.awayPlaceholder);
+  setEl('predict-btn-text', t.btnAnalyze);
+  setEl('popular-title', t.popularTitle);
+  setEl('new-pred-btn', t.newPred);
+  setEl('result-header-title', t.resultHeader);
+  setEl('pred-label', t.predLabel);
+  setEl('stats-title', t.statsTitle);
+  setEl('form-title', t.formTitle);
+  setEl('share-pred-btn', t.shareBtn);
+  setEl('copy-pred-btn', t.copyBtn);
+}
+
+function setEl(id, val) { const e = document.getElementById(id); if (e) e.textContent = val; }
+function setHtml(id, val) { const e = document.getElementById(id); if (e) e.innerHTML = val; }
+function setAttr(id, attr, val) { const e = document.getElementById(id); if (e) e.setAttribute(attr, val); }
+
+async function apiCall(endpoint) {
+  const response = await fetch(`${API_BASE}${endpoint}`, {
+    headers: {
+      'x-rapidapi-key': API_KEY,
+      'x-rapidapi-host': 'v3.football.api-sports.io'
+    }
+  });
+  if (!response.ok) throw new Error('API error: ' + response.status);
+  const data = await response.json();
+  if (data.errors && Object.keys(data.errors).length > 0) {
+    throw new Error(Object.values(data.errors)[0]);
+  }
+  return data;
+}
+
+function onLeagueChange() {
+  const sel = document.getElementById('league-select');
+  selectedLeague = sel.value ? parseInt(sel.value) : null;
+  selectedLeagueName = sel.options[sel.selectedIndex].text.replace(/[^\w\s]/gi, '').trim();
+  homeTeam = null;
+  awayTeam = null;
+  document.getElementById('home-input').value = '';
+  document.getElementById('away-input').value = '';
+  updatePredictBtn();
+}
+
+function quickLeague(id) {
+  const sel = document.getElementById('league-select');
+  sel.value = id;
+  onLeagueChange();
+  sel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function onTeamInput(side) {
+  const input = document.getElementById(side + '-input');
+  const query = input.value.trim();
+  if (side === 'home') homeTeam = null;
+  else awayTeam = null;
+  updatePredictBtn();
+  if (!selectedLeague) { showError(T[lang].errLeague); return; }
+  clearError();
+  if (query.length < 2) { document.getElementById(side + '-dropdown').classList.remove('open'); return; }
+  clearTimeout(searchTimeout);
+  searchTimeout = setTimeout(() => searchTeams(side, query), 400);
+}
+
+async function searchTeams(side, query) {
+  if (!selectedLeague) return;
+  try {
+    const data = await apiCall(`/teams?league=${selectedLeague}&season=${SEASON}&search=${encodeURIComponent(query)}`);
+    const teams = data.response || [];
+    renderDropdown(side, teams);
+  } catch(e) {}
+}
+
+function renderDropdown(side, teams) {
+  const dd = document.getElementById(side + '-dropdown');
+  dd.innerHTML = '';
+  if (teams.length === 0) { dd.classList.remove('open'); return; }
+  teams.slice(0, 8).forEach(t => {
+    const item = document.createElement('div');
+    item.className = 'dropdown-item';
+    item.innerHTML = `<img src="${t.team.logo}" alt="" onerror="this.style.display='none'"><div><div class="team-name">${t.team.name}</div><div class="team-country">${t.team.country || ''}</div></div>`;
+    item.addEventListener('mousedown', (e) => { e.preventDefault(); selectTeam(side, t.team); });
+    dd.appendChild(item);
+  });
+  dd.classList.add('open');
+}
+
+function selectTeam(side, team) {
+  document.getElementById(side + '-input').value = team.name;
+  document.getElementById(side + '-dropdown').classList.remove('open');
+  if (side === 'home') homeTeam = team;
+  else awayTeam = team;
+  clearError();
+  updatePredictBtn();
+}
+
+function showDropdown(side) {
+  const input = document.getElementById(side + '-input');
+  if (input.value.length >= 2) document.getElementById(side + '-dropdown').classList.add('open');
+}
+
+function hideDropdown(side) {
+  setTimeout(() => { document.getElementById(side + '-dropdown').classList.remove('open'); }, 200);
+}
+
+function updatePredictBtn() {
+  const btn = document.getElementById('predict-btn');
+  btn.disabled = !(selectedLeague && homeTeam && awayTeam && homeTeam.id !== awayTeam.id);
+}
+async function getPrediction() {
+  const t = T[lang];
+  if (!selectedLeague) { showError(t.errLeague); return; }
+  if (!homeTeam || !awayTeam) { showError(t.errTeams); return; }
+  if (homeTeam.id === awayTeam.id) { showError(t.errSame); return; }
+  clearError();
+  setLoading(true);
+  try {
+    const [homeData, awayData, homeFixtures, awayFixtures] = await Promise.all([
+      apiCall(`/teams/statistics?league=${selectedLeague}&season=${SEASON}&team=${homeTeam.id}`),
+      apiCall(`/teams/statistics?league=${selectedLeague}&season=${SEASON}&team=${awayTeam.id}`),
+      apiCall(`/fixtures?team=${homeTeam.id}&league=${selectedLeague}&season=${SEASON}&last=5&status=FT`),
+      apiCall(`/fixtures?team=${awayTeam.id}&league=${selectedLeague}&season=${SEASON}&last=5&status=FT`)
+    ]);
+    const homeStats = homeData.response;
+    const awayStats = awayData.response;
+    if (!homeStats || !homeStats.fixtures) throw new Error(t.errNoStats);
+    if (!awayStats || !awayStats.fixtures) throw new Error(t.errNoStats);
+    const homeFixturesList = homeFixtures.response || [];
+    const awayFixturesList = awayFixtures.response || [];
+    const prediction = calculatePrediction(homeStats, awayStats);
+    renderResults(homeStats, awayStats, homeFixturesList, awayFixturesList, prediction);
+  } catch(e) {
+    showError(e.message || T[lang].errApi);
+    setLoading(false);
+  }
+}
+
+function calculatePrediction(homeStats, awayStats) {
+  const hPlayed = homeStats.fixtures.played.total || 1;
+  const aPlayed = awayStats.fixtures.played.total || 1;
+  const hWins = homeStats.fixtures.wins.total || 0;
+  const aWins = awayStats.fixtures.wins.total || 0;
+  const hDraws = homeStats.fixtures.draws.total || 0;
+  const aDraws = awayStats.fixtures.draws.total || 0;
+  const hGoalsFor = homeStats.goals.for.total.total || 0;
+  const aGoalsFor = awayStats.goals.for.total.total || 0;
+  const hGoalsAgainst = homeStats.goals.against.total.total || 0;
+  const aGoalsAgainst = awayStats.goals.against.total.total || 0;
+  const hClean = homeStats.clean_sheet ? (homeStats.clean_sheet.total || 0) : 0;
+  const aClean = awayStats.clean_sheet ? (awayStats.clean_sheet.total || 0) : 0;
+  const hWinRate = hWins / hPlayed;
+  const aWinRate = aWins / aPlayed;
+  const hDrawRate = hDraws / hPlayed;
+  const aDrawRate = aDraws / aPlayed;
+  const hAttack = hGoalsFor / hPlayed;
+  const aAttack = aGoalsFor / aPlayed;
+  const hDefense = 1 - (hGoalsAgainst / hPlayed) / 3;
+  const aDefense = 1 - (aGoalsAgainst / aPlayed) / 3;
+  const hCleanRate = hClean / hPlayed;
+  const aCleanRate = aClean / aPlayed;
+  const HOME_BOOST = 0.08;
+  let hScore = (hWinRate * 0.4) + (hAttack * 0.15) + (Math.max(0, hDefense) * 0.15) + (hCleanRate * 0.1) + HOME_BOOST;
+  let aScore = (aWinRate * 0.4) + (aAttack * 0.15) + (Math.max(0, aDefense) * 0.15) + (aCleanRate * 0.1);
+  const drawScore = (hDrawRate + aDrawRate) / 2 * 0.8 + 0.1;
+  const total = hScore + aScore + drawScore;
+  let homePct = Math.round((hScore / total) * 100);
+  let awayPct = Math.round((aScore / total) * 100);
+  let drawPct = 100 - homePct - awayPct;
+  homePct = Math.max(10, Math.min(80, homePct));
+  awayPct = Math.max(10, Math.min(80, awayPct));
+  drawPct = Math.max(10, 100 - homePct - awayPct);
+  const sum = homePct + drawPct + awayPct;
+  homePct = Math.round(homePct / sum * 100);
+  drawPct = Math.round(drawPct / sum * 100);
+  awayPct = 100 - homePct - drawPct;
+  let winner, winnerPct;
+  if (homePct >= awayPct && homePct >= drawPct) { winner = 'home'; winnerPct = homePct; }
+  else if (awayPct > homePct && awayPct >= drawPct) { winner = 'away'; winnerPct = awayPct; }
+  else { winner = 'draw'; winnerPct = drawPct; }
+  return { homePct, drawPct, awayPct, winner, winnerPct, hStats: { hPlayed, hWins, hDraws, hGoalsFor, hGoalsAgainst, hClean, hAttack: hGoalsFor / hPlayed }, aStats: { aPlayed, aWins, aDraws, aGoalsFor, aGoalsAgainst, aClean, aAttack: aGoalsFor / aPlayed } };
+}
+
+function renderResults(homeStats, awayStats, homeFixtures, awayFixtures, prediction) {
+  const t = T[lang];
+  const homeName = homeTeam.name;
+  const awayName = awayTeam.name;
+  document.getElementById('search-section').style.display = 'none';
+  document.getElementById('popular-section').style.display = 'none';
+  document.getElementById('results-section').classList.add('show');
+  document.getElementById('result-league-name').textContent = selectedLeagueName;
+  renderTeamLogo('home-logo', homeTeam.logo, homeName);
+  renderTeamLogo('away-logo', awayTeam.logo, awayName);
+  document.getElementById('home-name-display').textContent = homeName;
+  document.getElementById('away-name-display').textContent = awayName;
+  let winnerName, winnerPct;
+  if (prediction.winner === 'home') { winnerName = homeName; winnerPct = prediction.homePct; }
+  else if (prediction.winner === 'away') { winnerName = awayName; winnerPct = prediction.awayPct; }
+  else { winnerPct = prediction.drawPct; }
+  const predEl = document.getElementById('pred-winner');
+  if (prediction.winner === 'draw') {
+    predEl.innerHTML = `<span class="win-pct">${t.predDraw(winnerPct)}</span>`;
+  } else {
+    predEl.innerHTML = `${winnerName} <span class="win-pct">${winnerPct}%</span>`;
+  }
+  document.getElementById('pred-sub').textContent = t.predSub(prediction.homePct, prediction.drawPct, prediction.awayPct);
+  setTimeout(() => {
+    document.getElementById('prob-home-bar').style.width = prediction.homePct + '%';
+    document.getElementById('prob-draw-bar').style.width = prediction.drawPct + '%';
+    document.getElementById('prob-away-bar').style.width = prediction.awayPct + '%';
+  }, 100);
+  document.getElementById('prob-home-label').textContent = homeName;
+  document.getElementById('prob-draw-label').textContent = lang === 'fr' ? 'Nul' : 'Draw';
+  document.getElementById('prob-away-label').textContent = awayName;
+  document.getElementById('legend-home').textContent = `${homeName} ${prediction.homePct}%`;
+  document.getElementById('legend-draw').textContent = `${lang === 'fr' ? 'Nul' : 'Draw'} ${prediction.drawPct}%`;
+  document.getElementById('legend-away').textContent = `${awayName} ${prediction.awayPct}%`;
+  renderStats(prediction, homeName, awayName);
+  renderForm(homeFixtures, awayFixtures, homeName, awayName);
+  setLoading(false);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  window._matchResult = { homeName, awayName, winner: prediction.winner === 'draw' ? (lang === 'fr' ? 'Nul' : 'Draw') : winnerName, winnerPct };
+}
+
+function renderTeamLogo(elId, logoUrl, name) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  const img = document.createElement('img');
+  img.src = logoUrl || '';
+  img.alt = name;
+  img.className = 'team-logo-large';
+  img.id = elId;
+  img.onerror = function() {
+    const ph = document.createElement('div');
+    ph.className = 'team-logo-placeholder';
+    ph.id = elId;
+    ph.textContent = '⚽';
+    this.parentNode.replaceChild(ph, this);
+  };
+  el.parentNode.replaceChild(img, el);
+}
+
+function renderStats(pred, homeName, awayName) {
+  const t = T[lang];
+  const s = pred.hStats;
+  const a = pred.aStats;
+  const grid = document.getElementById('stats-grid');
+  const stats = [
+    { name: t.wins, homeVal: s.hWins, awayVal: a.aWins, max: Math.max(s.hWins, a.aWins, 1) },
+    { name: t.goalsFor, homeVal: s.hGoalsFor, awayVal: a.aGoalsFor, max: Math.max(s.hGoalsFor, a.aGoalsFor, 1) },
+    { name: t.goalsAgainst, homeVal: s.hGoalsAgainst, awayVal: a.aGoalsAgainst, max: Math.max(s.hGoalsAgainst, a.aGoalsAgainst, 1), lowerIsBetter: true },
+    { name: t.avgGoals, homeVal: s.hAttack.toFixed(1), awayVal: a.aAttack.toFixed(1), max: Math.max(s.hAttack, a.aAttack, 0.1), isFloat: true }
+  ];
+  grid.innerHTML = '';
+  stats.forEach(stat => {
+    const hv = parseFloat(stat.homeVal);
+    const av = parseFloat(stat.awayVal);
+    const homeBetter = stat.lowerIsBetter ? hv < av : hv > av;
+    const awayBetter = stat.lowerIsBetter ? av < hv : av > hv;
+    const hPct = Math.round((hv / stat.max) * 100);
+    grid.innerHTML += `<div class="stat-card"><div class="stat-name">${stat.name}</div><div class="stat-row"><span class="stat-team">${homeName}</span><span class="stat-value ${homeBetter ? 'better' : ''}">${stat.homeVal}</span></div><div class="stat-bar-wrap"><div class="stat-bar-fill" style="width:${hPct}%"></div></div><div class="stat-row" style="margin-top:8px"><span class="stat-team">${awayName}</span><span class="stat-value ${awayBetter ? 'better' : ''}">${stat.awayVal}</span></div></div>`;
+  });
+}
+
+function renderForm(homeFixtures, awayFixtures, homeName, awayName) {
+  document.getElementById('form-home-label').textContent = homeName;
+  document.getElementById('form-away-label').textContent = awayName;
+  renderFormDots('form-home-dots', homeFixtures, homeTeam.id);
+  renderFormDots('form-away-dots', awayFixtures, awayTeam.id);
+}
+
+function renderFormDots(elId, fixtures, teamId) {
+  const el = document.getElementById(elId);
+  el.innerHTML = '';
+  if (!fixtures || fixtures.length === 0) { el.innerHTML = '<span style="font-size:12px;color:var(--text-dim)">—</span>'; return; }
+  fixtures.forEach(fix => {
+    const isHome = fix.teams.home.id === teamId;
+    const homeScore = fix.goals.home;
+    const awayScore = fix.goals.away;
+    let result;
+    if (homeScore === null || awayScore === null) { result = 'D'; }
+    else if (isHome) { result = homeScore > awayScore ? 'W' : homeScore < awayScore ? 'L' : 'D'; }
+    else { result = awayScore > homeScore ? 'W' : awayScore < homeScore ? 'L' : 'D'; }
+    el.innerHTML += `<div class="form-dot ${result}">${result}</div>`;
+  });
+}
+
+function setLoading(loading) {
+  const btn = document.getElementById('predict-btn');
+  btn.classList.toggle('loading', loading);
+  btn.disabled = loading;
+}
+
+function showError(msg) {
+  const box = document.getElementById('error-box');
+  box.textContent = msg;
+  box.classList.add('show');
+}
+
+function clearError() { document.getElementById('error-box').classList.remove('show'); }
+
+function newPrediction() {
+  document.getElementById('results-section').classList.remove('show');
+  document.getElementById('search-section').style.display = 'block';
+  document.getElementById('popular-section').style.display = 'block';
+  homeTeam = null;
+  awayTeam = null;
+  document.getElementById('home-input').value = '';
+  document.getElementById('away-input').value = '';
+  updatePredictBtn();
+  document.getElementById('prob-home-bar').style.width = '0%';
+  document.getElementById('prob-draw-bar').style.width = '0%';
+  document.getElementById('prob-away-bar').style.width = '0%';
+}
+
+function sharePrediction() {
+  if (!window._matchResult) return;
+  const { homeName, awayName, winner, winnerPct } = window._matchResult;
+  const text = T[lang].shareText(homeName, awayName, winner, winnerPct);
+  if (navigator.share) { navigator.share({ title: 'Match IQ', text, url: window.location.href }); }
+  else { copyToClipboard(text + ' ' + window.location.href); }
+}
+
+function copyPrediction() {
+  if (!window._matchResult) return;
+  const { homeName, awayName, winner, winnerPct } = window._matchResult;
+  copyToClipboard(T[lang].shareText(homeName, awayName, winner, winnerPct) + ' ' + window.location.href);
+}
+
+function copyToClipboard(text) {
+  navigator.clipboard.writeText(text).then(() => showToast(T[lang].copied)).catch(() => {});
+}
+
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 2500);
+}
+
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.team-search-wrap')) {
+    document.querySelectorAll('.dropdown').forEach(d => d.classList.remove('open'));
+  }
+});
+</script>
+</body>
+</html>
